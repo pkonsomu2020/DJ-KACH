@@ -1,37 +1,33 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Header from './components/Header';
-import Footer from './components/Footer';
-import Home from './pages/Home';
-import About from './pages/About';
-import Services from './pages/Services';
-import Events from './pages/Events';
-import Gallery from './pages/Gallery';
-import GalleryCategory from './pages/GalleryCategory';
-import Contact from './pages/Contact';
-import EventDetails from './pages/EventDetails';
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import Home from "./pages/Home";
 
-function App() {
-  return (
-    <Router>
-      <div className="min-h-screen bg-white">
-        <Header />
-        <main>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/services" element={<Services />} />
-            <Route path="/events" element={<Events />} />
-            <Route path="/events/:id" element={<EventDetails />} />
-            <Route path="/gallery" element={<Gallery />} />
-            <Route path="/gallery/:category" element={<GalleryCategory />} />
-            <Route path="/contact" element={<Contact />} />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
-    </Router>
-  );
-}
+// The site is one page. Old addresses such as /events or /gallery/pool-parties jump to their section.
+const SECTIONS = ["about", "services", "events", "gallery", "contact"];
+
+const ScrollToHash = () => {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 120);
+    return () => window.clearTimeout(t);
+  }, [hash]);
+  return null;
+};
+
+const OldAddress = () => {
+  const section = useLocation().pathname.split("/")[1];
+  return <Navigate to={SECTIONS.includes(section) ? `/#${section}` : "/"} replace />;
+};
+
+const App = () => (
+  <BrowserRouter>
+    <ScrollToHash />
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="*" element={<OldAddress />} />
+    </Routes>
+  </BrowserRouter>
+);
 
 export default App;

@@ -7,23 +7,26 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
+const extraOrigins = (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://your-frontend-name.netlify.app', 'http://localhost:5173']
-    : 'http://localhost:5173',
+  origin: ['https://dj-kach.netlify.app', 'http://localhost:3000', 'http://localhost:5173', ...extraOrigins],
   credentials: true
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Test database connection
-db.connect((err) => {
-  if (err) {
-    console.error('Error connecting to database:', err);
-    return;
-  }
-  console.log('Connected to MySQL database');
+db.query('SELECT 1', (err) => {
+  if (err) console.error('Error connecting to database:', err.code || err.message);
+  else console.log('Connected to MySQL database');
 });
+
+// Visitors' details are only readable with the admin token. With no token set, nobody can read them.
+const requireAdmin = (req, res, next) => {
+  const token = process.env.ADMIN_TOKEN;
+  if (token && req.get('x-admin-token') === token) return next();
+  res.status(401).json({ error: 'Not authorised' });
+};
 
 // API Routes
 
@@ -47,7 +50,7 @@ app.post('/api/contact', (req, res) => {
 });
 
 // GET - Get all contacts
-app.get('/api/contacts', (req, res) => {
+app.get('/api/contacts', requireAdmin, (req, res) => {
   const query = 'SELECT * FROM contacts ORDER BY created_at DESC';
   db.query(query, (err, results) => {
     if (err) {
@@ -60,7 +63,10 @@ app.get('/api/contacts', (req, res) => {
 
 // POST - Create new booking
 app.post('/api/bookings', (req, res) => {
-  const { name, email, phone, event_type, event_date, event_time, venue, message } = req.body;
+  const { name, email, phone, event_type, event_date, event_time, venue, message } = req.body || {};
+  if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'A name and a valid email are required' });
+  }
   const query = 'INSERT INTO bookings (name, email, phone, event_type, event_date, event_time, venue, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
   
   db.query(query, [name, email, phone, event_type, event_date, event_time, venue, message], (err, result) => {
@@ -73,7 +79,7 @@ app.post('/api/bookings', (req, res) => {
 });
 
 // GET - Get all bookings
-app.get('/api/bookings', (req, res) => {
+app.get('/api/bookings', requireAdmin, (req, res) => {
   const query = 'SELECT * FROM bookings ORDER BY created_at DESC';
   db.query(query, (err, results) => {
     if (err) {
@@ -108,6 +114,11 @@ app.use('*', (req, res) => {
   res.status(404).json({ error: 'Route not found', path: req.originalUrl });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-}); 
+// Vercel imports the app; anywhere else it listens on a port.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+module.exports = app; 

@@ -4,12 +4,15 @@ require('dotenv').config();
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || 'ponsomu756@',
+  password: process.env.DB_PASSWORD,
   database: process.env.DB_NAME || 'dj_kach_db'
 };
 
 const connection = mysql.createConnection({
   host: dbConfig.host,
+  port: Number(process.env.DB_PORT) || 3306,
+  // Hosted databases such as TiDB require TLS. A database on this computer does not use it.
+  ssl: /^(localhost|127\.)/.test(dbConfig.host) ? undefined : { minVersion: 'TLSv1.2', rejectUnauthorized: true },
   user: dbConfig.user,
   password: dbConfig.password
 });

@@ -133,6 +133,6 @@ export const videos = [
 
 export const kgroup = {
   name: "K Group Kenya",
-  url: "https://kgroupkenya.netlify.app/",
+  url: "https://k-group-kenya.vercel.app/",
   role: "Director",
 };

@@ -1,6 +1,6 @@
 # DJ Kach website
 
-Website for DJ Kach, gospel DJ and music minister: https://dj-kach.netlify.app/
+Website for DJ Kach, gospel DJ and music minister: https://djkach.vercel.app/
 
 ## Stack
 
